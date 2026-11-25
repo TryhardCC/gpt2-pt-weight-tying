@@ -1,0 +1,20 @@
+# corpus (287 MB, distribuído pelo professor) e o link local para ele
+corpus
+corpus/
+*.zip
+*.parquet
+
+# checkpoints e tokens pré-tokenizados
+*.pt
+*.pt.tmp
+*.npy
+checkpoints/
+
+# ambiente Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.ipynb_checkpoints/

@@ -1,0 +1,33 @@
+# GPT-2 com weight tying: igual ao vanilla, só muda modelo.weight_tying (~7M parâmetros).
+nome: weight_tying
+
+# Caminho do tokenizer.json. "{corpus_dir}" vira a pasta do corpus passada ao train.py;
+# caminho relativo é relativo à raiz do repositório.
+# O baseline oficial usa o tokenizador PRÓPRIO: tokenizer/ufcg16k/tokenizer.json
+tokenizer: tokenizer/ufcg16k/tokenizer.json
+# Para usar o de referência do professor: "{corpus_dir}/tokenizer_16k/tokenizer.json"
+
+modelo:
+  vocab_size: 16000
+  context_length: 256
+  emb_dim: 256
+  n_heads: 4
+  n_layers: 4
+  drop_rate: 0.1
+  qkv_bias: false
+  weight_tying: true    # cabeça de saída usa a mesma matriz do embedding de entrada
+
+treino:
+  seed: 123
+  batch_size: 64          # 64 x 256 = 16.384 tokens por passo
+  # Learning rate (Apêndice D): sobe de lr_inicial a lr_pico no warmup, depois cosseno até lr_min
+  lr_inicial: 0.0001
+  lr_pico: 0.001
+  lr_min: 0.00001
+  warmup_frac: 0.1        # 10% dos passos de warmup
+  weight_decay: 0.1       # só nas matrizes das camadas lineares
+  grad_clip: 1.0
+  precisao: fp16          # fp16 + GradScaler na GPU (a T4 não tem bf16); fp32 em CPU/MPS
+  avaliacoes: 10          # loss de validação a cada 10% do treino
+  checkpoint_a_cada: 500  # passos
+  log_a_cada: 10          # uma linha no CSV a cada 10 passos

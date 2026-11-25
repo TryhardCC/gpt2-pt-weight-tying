@@ -73,11 +73,21 @@ shasum -a 256 /caminho/para/checkpoints/checkpoints/vanilla/final.pt
 
 ## No Colab
 
-O código fica no Google Drive em `MyDrive/llm-trabalho` e os checkpoints em
-`MyDrive/Atividade1_checkpoints`. Abra `MyDrive/llm-trabalho/colab/treino_vanilla.ipynb`
-com o Google Colaboratory, escolha *T4 GPU* e execute tudo. Se a sessão cair, execute tudo de novo.
-Os logs saem em `MyDrive/llm-trabalho/logs/<experimento>/`; copie essa pasta para `logs/` do
-repositório para versioná-la.
+1. Gere o zip do código (sempre que o código mudar):
+
+   ```bash
+   sh colab/empacotar.sh
+   ```
+
+2. Arraste `colab/llm-trabalho.zip` para a raiz do *Meu Drive* (conta pessoal do Colab).
+3. No Colab: *Arquivo › Fazer upload de notebook* › `colab/treino_vanilla.ipynb`; escolha *T4 GPU* e
+   *Executar tudo*. Se a sessão cair, execute tudo de novo: retoma do último checkpoint.
+
+O notebook descompacta o código em `MyDrive/llm-trabalho`, baixa o corpus do Drive do professor
+(guarda uma cópia do zip em `MyDrive/Atividade1_checkpoints`), pré-tokeniza uma vez e chama o
+`train.py`. Os checkpoints ficam em `MyDrive/Atividade1_checkpoints/checkpoints/<experimento>/` e os
+logs em `MyDrive/llm-trabalho/logs/<experimento>/`; copie essa pasta para `logs/` do repositório
+para versioná-la.
 
 ## Configuração base
 

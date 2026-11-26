@@ -1,0 +1,13 @@
+{
+  "experimento": "vanilla",
+  "parametros_totais": 11414016,
+  "passos": 1675,
+  "tokens_de_treino": 27443200,
+  "loss_val_final": 4.6553,
+  "perplexidade_val_final": 105.14075749528727,
+  "bpb_val": 1.3424583800186132,
+  "tokens_por_s_mediana": 41927.0,
+  "memoria_pico_mb": null,
+  "tempo_parede_total_s": 869.2848281860352,
+  "tokenizer_sha256": "05cd1d878f679dd7dd67fda7b962705fa1f73525c89b10935d835da9493f8bdf"
+}

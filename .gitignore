@@ -19,3 +19,6 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 colab/llm-trabalho.zip
+
+# treinos locais (cache de tokens e checkpoints)
+work/

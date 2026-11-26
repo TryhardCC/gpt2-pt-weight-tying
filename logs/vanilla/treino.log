@@ -1,0 +1,25 @@
+Experimento: vanilla
+Parâmetros totais: 11,414,016
+Config: {"nome": "vanilla", "tokenizer": "tokenizer/ufcg16k/tokenizer.json", "modelo": {"vocab_size": 16000, "context_length": 256, "emb_dim": 256, "n_heads": 4, "n_layers": 4, "drop_rate": 0.1, "qkv_bias": false, "weight_tying": false}, "treino": {"seed": 123, "batch_size": 64, "lr_inicial": 0.0001, "lr_pico": 0.001, "lr_min": 1e-05, "warmup_frac": 0.1, "weight_decay": 0.1, "grad_clip": 1.0, "precisao": "fp16", "avaliacoes": 10, "checkpoint_a_cada": 500, "log_a_cada": 10}, "tokenizer_resolvido": "/Users/lucas.melo/llm-trabalho/tokenizer/ufcg16k/tokenizer.json", "tokenizer_sha256": "05cd1d878f679dd7dd67fda7b962705fa1f73525c89b10935d835da9493f8bdf"}
+Dispositivo: mps | fp16: False
+Tokens: treino 27,451,491 | validação 1,576,142
+Passos: 1,675 (16,384 tokens por passo, 27,443,200 tokens na época) | warmup: 167
+Loss de validação inicial: 9.857 (esperado ≈ 9.68)
+passo 168/1675 | loss treino 6.44454 | loss val 6.3861 | ppl val 593.5 | 48,396 tokens/s
+passo 335/1675 | loss treino 5.75365 | loss val 5.7027 | ppl val 299.7 | 50,435 tokens/s
+checkpoint salvo no passo 500
+passo 502/1675 | loss treino 5.45300 | loss val 5.3382 | ppl val 208.1 | 39,779 tokens/s
+passo 670/1675 | loss treino 5.17495 | loss val 5.0841 | ppl val 161.4 | 43,215 tokens/s
+passo 838/1675 | loss treino 5.01635 | loss val 4.9176 | ppl val 136.7 | 43,371 tokens/s
+checkpoint salvo no passo 1000
+passo 1005/1675 | loss treino 4.89908 | loss val 4.8108 | ppl val 122.8 | 40,615 tokens/s
+passo 1172/1675 | loss treino 4.87196 | loss val 4.7294 | ppl val 113.2 | 74,044 tokens/s
+passo 1340/1675 | loss treino 4.80759 | loss val 4.6817 | ppl val 108.0 | 41,773 tokens/s
+checkpoint salvo no passo 1500
+passo 1508/1675 | loss treino 4.75453 | loss val 4.6639 | ppl val 106.0 | 39,025 tokens/s
+passo 1675/1675 | loss treino 4.75033 | loss val 4.6553 | ppl val 105.1 | 48,316 tokens/s
+checkpoint salvo no passo 1675
+
+Fim. Loss val 4.6553 | ppl 105.1 | BPB val 1.3425 | tempo total 14.5 min
+Checkpoint final: work/checkpoints/vanilla/final.pt
+SHA-256: b1684cda7985f1b294c30cbfe325e65a98733776a12e1b7a1918792db9d1357a

@@ -11,18 +11,29 @@ BATCH_SIZE = 64
 RANDOM_SEED = 123
 EMBEDDING_DIMENSIONS = 256
 NUM_ATTENTION_HEADS = 4
+NUM_TRANSFORMER_BLOCKS = 4
 
 class Model(nn.Module):
-    def __init__(self):
+    def __init__(self, weight_tying=False):
         super().__init__()
         self.embeddings = nn.Embedding(VOCAB_SIZE, EMBEDDING_DIMENSIONS)
         self.pos_embeddings = nn.Embedding(WINDOW_LENGTH, EMBEDDING_DIMENSIONS)
+        self.blocks = nn.Sequential(*[TransformerBlock() for _ in range(NUM_TRANSFORMER_BLOCKS)])
+        self.final_layernorm = LayerNorm()
+        self.output_head = nn.Linear(EMBEDDING_DIMENSIONS, VOCAB_SIZE, bias=False)
+        if weight_tying:
+            self.output_head.weight = self.embeddings.weight
 
     def forward(self, x):
         embedded_windows = self.embeddings(x)
         positions = torch.arange(x.shape[1], device=x.device) #represents the given window length
         embedded_positions = self.pos_embeddings(positions)
-        return embedded_windows + embedded_positions
+        embeddings = embedded_windows + embedded_positions
+        for block in self.blocks:
+            embeddings = block(embeddings)
+        embeddings = self.final_layernorm(embeddings)
+        logits = self.output_head(embeddings)
+        return logits
 
 class LayerNorm(nn.Module):
     def __init__(self):
@@ -139,7 +150,7 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
     tokenizer.save(os.path.join(model_path, "tokenizer.json"))
 
 
-def train_model(model_path, corpus_path, cache_dir):
+def train_model(model_path, corpus_path, cache_dir, weight_tying):
     torch.manual_seed(RANDOM_SEED)
     tokenizer_path = os.path.join(model_path, "tokenizer.json")
     if not os.path.exists(tokenizer_path):
@@ -166,15 +177,8 @@ def train_model(model_path, corpus_path, cache_dir):
     base_batches = [torch.stack(base_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(base_windows)//BATCH_SIZE)]
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
-    model = Model()
-    bloco = TransformerBlock()
-    x = model(base_batches[0][:1])
-    x2 = x.clone()
-    x2[0, -1] = x2[0, -1] + 1
-    a, b = bloco(x), bloco(x2)
-    print(a.shape)
-    print(torch.allclose(a[0, :-1], b[0, :-1]))
-    print(torch.allclose(a[0, -1], b[0, -1]))
+    model = Model(weight_tying)
+
 
     
     
@@ -195,6 +199,7 @@ def main():
     arg_parser.add_argument("--tokenizer_implementation", default="lib", choices=["lib", "lib_join_words", "hand_implemented"])
     arg_parser.add_argument("--corpus_path", default="./corpus/train.txt")
     arg_parser.add_argument("--cache_dir", default="./cache")
+    arg_parser.add_argument("--weight_tying", action="store_true")
 
     args = arg_parser.parse_args()
 
@@ -203,11 +208,12 @@ def main():
     tokenizer_implementation = args.tokenizer_implementation
     corpus_path = args.corpus_path
     cache_dir = args.cache_dir
+    weight_tying = args.weight_tying
 
     if mode == "generate":
         generate(model_path)
     elif mode == "train_model":
-        train_model(model_path, corpus_path, cache_dir)
+        train_model(model_path, corpus_path, cache_dir, weight_tying)
     elif mode == "train_tokenizer":
         train_tokenizer(model_path, tokenizer_implementation, corpus_path)
 

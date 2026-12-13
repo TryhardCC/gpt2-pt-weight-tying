@@ -10,6 +10,7 @@ WINDOW_LENGTH = 256
 BATCH_SIZE = 64
 RANDOM_SEED = 123
 EMBEDDING_DIMENSIONS = 256
+NUM_ATTENTION_HEADS = 4
 
 class Model(nn.Module):
     def __init__(self):
@@ -55,20 +56,30 @@ class Attention(nn.Module):
         self.query_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
         self.key_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
         self.value_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
+        self.output_projection = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=True)
 
     def forward(self, x):
-        query = self.query_generator(x)
-        key = self.key_generator(x)
-        value = self.value_generator(x)
-
-        weights = query @ key.transpose(1, 2)
-        weights /= EMBEDDING_DIMENSIONS ** 0.5
+        batch_size = x.shape[0]
         token_count = x.shape[1]
+        head_size = EMBEDDING_DIMENSIONS // NUM_ATTENTION_HEADS
+
+        def split_into_heads(tensor):
+            return tensor.view(batch_size, token_count, NUM_ATTENTION_HEADS, head_size).transpose(1,2)
+
+        query = split_into_heads(self.query_generator(x))
+        key = split_into_heads(self.key_generator(x))
+        value = split_into_heads(self.value_generator(x))
+
+
+        weights = query @ key.transpose(2, 3)
+        weights /= head_size ** 0.5
         mask = torch.triu(torch.ones(token_count, token_count, device=x.device), diagonal=1).bool()
         weights = weights.masked_fill(mask, -torch.inf)
         weights = torch.softmax(weights, dim=-1)
 
-        return weights @ value
+        attention = (weights @ value).transpose(1, 2).reshape(batch_size, token_count, EMBEDDING_DIMENSIONS)
+        return self.output_projection(attention)
+
 
 
 

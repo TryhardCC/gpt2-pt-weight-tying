@@ -17,6 +17,8 @@ START_LEARNING_RATE = 1e-4
 MAX_LEARNING_RATE = 1e-3
 MIN_LEARNING_RATE = 1e-5
 WARMUP_FRAC = 0.1
+OPTIMIZER_CLIP = 1.0
+WEIGHT_DECAY = 0.1
 
 class Model(nn.Module):
     def __init__(self, weight_tying=False):
@@ -197,7 +199,25 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
     
     model = Model(weight_tying)
     model = model.to(device)
-    optimizer = torch.optim.AdamW(model.parameters())
+
+    ids_with_decay = set()
+    for module in model.modules():
+        if isinstance(module, nn.Linear):
+            ids_with_decay.add(id(module.weight))
+
+    decay_on = []
+    decay_off = []
+    for parameter in model.parameters():
+        if id(parameter) in ids_with_decay:
+            decay_on.append(parameter)
+        else:
+            decay_off.append(parameter)
+
+    optimizer = torch.optim.AdamW([
+        {"params": decay_on, "weight_decay": WEIGHT_DECAY},
+        {"params": decay_off, "weight_decay": 0.0},
+    ])
+
 
     for i in range(len(base_batches)):
         for group in optimizer.param_groups:
@@ -212,6 +232,7 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
         print(loss)
         optimizer.zero_grad()
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), OPTIMIZER_CLIP)
         optimizer.step()
 
 

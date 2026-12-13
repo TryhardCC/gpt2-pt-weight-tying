@@ -36,6 +36,20 @@ class LayerNorm(nn.Module):
         normalized = normalized / (torch.sqrt(variance + self.eps))
         return self.scale * normalized + self.shift
 
+class FeedForward(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.expanding_linear = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS*4)
+        self.gelu = nn.GELU(approximate="tanh")
+        self.contracting_linear = nn.Linear(EMBEDDING_DIMENSIONS*4, EMBEDDING_DIMENSIONS)
+
+    def forward(self, x):
+        expanded = self.expanding_linear(x)
+        gelued = self.gelu(expanded)
+        contracted = self.contracting_linear(gelued)
+        return contracted   
+
+
 
 def tokenize_with_cache(tokenizer, text, cache_dir):
     tokenizer_hash = hashlib.sha256(tokenizer.to_str().encode("utf-8")).hexdigest()[:8]
@@ -103,10 +117,8 @@ def train_model(model_path, corpus_path, cache_dir):
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
     model = Model()
-    ln = LayerNorm()
-    saida = ln(model(base_batches[0]))
-    print(saida.shape, saida[0, 0].mean().item(), saida[0, 0].std().item())
-
+    ffn = FeedForward()
+    print(ffn(model(base_batches[0])).shape)
 
     
     

@@ -5,6 +5,9 @@ import os
 import hashlib
 
 VOCAB_SIZE = 16000
+WINDOW_LENGTH = 256
+BATCH_SIZE = 64
+RANDOM_SEED = 123
 
 def tokenize_with_cache(tokenizer, text, cache_dir):
     tokenizer_hash = hashlib.sha256(tokenizer.to_str().encode("utf-8")).hexdigest()[:8]
@@ -13,7 +16,9 @@ def tokenize_with_cache(tokenizer, text, cache_dir):
     if os.path.exists(cache_path):
         print("Cache hit for tokenization.")
         return torch.load(cache_path)
+    print("Starting tokenization...")
     text_tokens = torch.tensor(tokenizer.encode(text).ids)
+    print("Tokenization done.")
     os.makedirs(cache_dir, exist_ok=True)
     torch.save(text_tokens, cache_path + ".tmp")
     os.replace(cache_path + ".tmp", cache_path)
@@ -43,6 +48,7 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
 
 
 def train_model(model_path, corpus_path, cache_dir):
+    torch.manual_seed(RANDOM_SEED)
     tokenizer_path = os.path.join(model_path, "tokenizer.json")
     if not os.path.exists(tokenizer_path):
         raise FileNotFoundError("run train_tokenizer first")    
@@ -51,6 +57,27 @@ def train_model(model_path, corpus_path, cache_dir):
     corpus = open(corpus_path, encoding="utf-8").read()
 
     corpus_tokens = tokenize_with_cache(tokenizer, corpus, cache_dir)
+
+    base_windows, offset_windows = [], []
+
+    for i in range(0, len(corpus_tokens), WINDOW_LENGTH):
+        if (i + WINDOW_LENGTH + 1 > len(corpus_tokens)):
+            break
+        base_windows.append(corpus_tokens[i:i+WINDOW_LENGTH])
+        offset_windows.append(corpus_tokens[i+1:i+WINDOW_LENGTH+1])
+
+    order = torch.randperm(len(base_windows))
+
+    base_windows = [base_windows[i] for i in order]
+    offset_windows = [offset_windows[i] for i in order]
+
+    base_batches = [torch.stack(base_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(base_windows)//BATCH_SIZE)]
+    offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
+
+
+    
+    
+
 
 
     

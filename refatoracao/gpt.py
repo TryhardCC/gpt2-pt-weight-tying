@@ -47,7 +47,29 @@ class FeedForward(nn.Module):
         expanded = self.expanding_linear(x)
         gelued = self.gelu(expanded)
         contracted = self.contracting_linear(gelued)
-        return contracted   
+        return contracted
+
+class Attention(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.query_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
+        self.key_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
+        self.value_generator = nn.Linear(EMBEDDING_DIMENSIONS, EMBEDDING_DIMENSIONS, bias=False)
+
+    def forward(self, x):
+        query = self.query_generator(x)
+        key = self.key_generator(x)
+        value = self.value_generator(x)
+
+        weights = query @ key.transpose(1, 2)
+        weights /= EMBEDDING_DIMENSIONS ** 0.5
+        weights = torch.softmax(weights, dim=-1)
+
+        return weights @ value
+
+
+
+
 
 
 
@@ -117,8 +139,8 @@ def train_model(model_path, corpus_path, cache_dir):
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
     model = Model()
-    ffn = FeedForward()
-    print(ffn(model(base_batches[0])).shape)
+    att = Attention()
+    print(att(model(base_batches[0])).shape)
 
     
     

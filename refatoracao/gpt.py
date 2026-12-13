@@ -2,8 +2,25 @@ import torch
 import argparse
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers, processors
 import os
+import hashlib
 
 VOCAB_SIZE = 16000
+
+def tokenize_with_cache(tokenizer, text, cache_dir):
+    tokenizer_hash = hashlib.sha256(tokenizer.to_str().encode("utf-8")).hexdigest()[:8]
+    joined_hash = tokenizer_hash + hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
+    cache_path = os.path.join(cache_dir, joined_hash+".pt")
+    if os.path.exists(cache_path):
+        print("Cache hit for tokenization.")
+        return torch.load(cache_path)
+    text_tokens = torch.tensor(tokenizer.encode(text).ids)
+    os.makedirs(cache_dir, exist_ok=True)
+    torch.save(text_tokens, cache_path + ".tmp")
+    os.replace(cache_path + ".tmp", cache_path)
+    return text_tokens
+
+        
+
 
 def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
     if tokenizer_implementation != "lib":
@@ -25,8 +42,18 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
     tokenizer.save(os.path.join(model_path, "tokenizer.json"))
 
 
-def train_model(model_path):
-    print("train_model:", model_path)
+def train_model(model_path, corpus_path, cache_dir):
+    tokenizer_path = os.path.join(model_path, "tokenizer.json")
+    if not os.path.exists(tokenizer_path):
+        raise FileNotFoundError("run train_tokenizer first")    
+
+    tokenizer = Tokenizer.from_file(tokenizer_path)
+    corpus = open(corpus_path, encoding="utf-8").read()
+
+    corpus_tokens = tokenize_with_cache(tokenizer, corpus, cache_dir)
+
+
+    
 
 def generate(model_path):
     print("generate:", model_path)
@@ -39,6 +66,7 @@ def main():
     arg_parser.add_argument("--model_path", default="./model")
     arg_parser.add_argument("--tokenizer_implementation", default="lib", choices=["lib", "lib_join_words", "hand_implemented"])
     arg_parser.add_argument("--corpus_path", default="./corpus/train.txt")
+    arg_parser.add_argument("--cache_dir", default="./cache")
 
     args = arg_parser.parse_args()
 
@@ -46,11 +74,12 @@ def main():
     model_path = args.model_path
     tokenizer_implementation = args.tokenizer_implementation
     corpus_path = args.corpus_path
+    cache_dir = args.cache_dir
 
     if mode == "generate":
         generate(model_path)
     elif mode == "train_model":
-        train_model(model_path)
+        train_model(model_path, corpus_path, cache_dir)
     elif mode == "train_tokenizer":
         train_tokenizer(model_path, tokenizer_implementation, corpus_path)
 

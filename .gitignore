@@ -13,6 +13,7 @@ checkpoints/
 # ambiente Python
 .venv/
 venv/
+cache/
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -63,6 +63,9 @@ class Attention(nn.Module):
 
         weights = query @ key.transpose(1, 2)
         weights /= EMBEDDING_DIMENSIONS ** 0.5
+        token_count = x.shape[1]
+        mask = torch.triu(torch.ones(token_count, token_count, device=x.device), diagonal=1).bool()
+        weights = weights.masked_fill(mask, -torch.inf)
         weights = torch.softmax(weights, dim=-1)
 
         return weights @ value
@@ -140,7 +143,12 @@ def train_model(model_path, corpus_path, cache_dir):
     
     model = Model()
     att = Attention()
-    print(att(model(base_batches[0])).shape)
+    x = model(base_batches[0][:1])            # 1 janela: (1, 256, 256)
+    x2 = x.clone()
+    x2[0, -1] = x2[0, -1] + 1                 # muda só o último token
+    a, b = att(x), att(x2)
+    print(torch.allclose(a[0, :-1], b[0, :-1]))   # posições anteriores: True
+    print(torch.allclose(a[0, -1], b[0, -1]))     # última posição: False
 
     
     

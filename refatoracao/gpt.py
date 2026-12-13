@@ -4,6 +4,7 @@ from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers, pr
 import os
 import hashlib
 import torch.nn as nn
+import math
 
 VOCAB_SIZE = 16000
 WINDOW_LENGTH = 256
@@ -12,7 +13,10 @@ RANDOM_SEED = 123
 EMBEDDING_DIMENSIONS = 256
 NUM_ATTENTION_HEADS = 4
 NUM_TRANSFORMER_BLOCKS = 4
-LEARNING_RATE = 3e-4
+START_LEARNING_RATE = 1e-4
+MAX_LEARNING_RATE = 1e-3
+MIN_LEARNING_RATE = 1e-5
+WARMUP_FRAC = 0.1
 
 class Model(nn.Module):
     def __init__(self, weight_tying=False):
@@ -129,6 +133,15 @@ def tokenize_with_cache(tokenizer, text, cache_dir):
     return text_tokens
 
         
+def learning_rate(step, total):
+        warmup = total * WARMUP_FRAC
+        if step < warmup:
+            percent = step/warmup
+            return START_LEARNING_RATE + percent*(MAX_LEARNING_RATE-START_LEARNING_RATE)
+        else:
+            percent = (step-warmup) / (total-warmup)
+            mult = (1+math.cos(math.pi * percent))/2
+            return MIN_LEARNING_RATE + (MAX_LEARNING_RATE - MIN_LEARNING_RATE) * mult
 
 
 def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
@@ -184,9 +197,12 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
     
     model = Model(weight_tying)
     model = model.to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+    optimizer = torch.optim.AdamW(model.parameters())
 
     for i in range(len(base_batches)):
+        for group in optimizer.param_groups:
+            group["lr"] = learning_rate(i, len(base_batches))
+        
         base_batch = base_batches[i].to(device)
         offset_batch = offset_batches[i].to(device)
         logits = model(base_batch)

@@ -72,7 +72,7 @@ class Attention(nn.Module):
 
 
         weights = query @ key.transpose(2, 3)
-        weights /= head_size ** 0.5
+        weights = head_size ** 0.5 / weights
         mask = torch.triu(torch.ones(token_count, token_count, device=x.device), diagonal=1).bool()
         weights = weights.masked_fill(mask, -torch.inf)
         weights = torch.softmax(weights, dim=-1)
@@ -80,6 +80,20 @@ class Attention(nn.Module):
         attention = (weights @ value).transpose(1, 2).reshape(batch_size, token_count, EMBEDDING_DIMENSIONS)
         return self.output_projection(attention)
 
+class TransformerBlock(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.pre_attention_normalizer = LayerNorm()
+        self.attention = Attention()
+        self.pre_ffn_normalizer = LayerNorm()
+        self.ffn = FeedForward()
+
+    def forward(self, x):
+        pre_attention_normalized = self.pre_attention_normalizer(x)
+        attention_applied = x + self.attention(pre_attention_normalized)
+        pre_ffn_normalized = self.pre_ffn_normalizer(attention_applied)
+        ffn_applied = attention_applied + self.ffn(pre_ffn_normalized)
+        return ffn_applied
 
 
 
@@ -153,13 +167,14 @@ def train_model(model_path, corpus_path, cache_dir):
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
     model = Model()
-    att = Attention()
-    x = model(base_batches[0][:1])            # 1 janela: (1, 256, 256)
+    bloco = TransformerBlock()
+    x = model(base_batches[0][:1])
     x2 = x.clone()
-    x2[0, -1] = x2[0, -1] + 1                 # muda só o último token
-    a, b = att(x), att(x2)
-    print(torch.allclose(a[0, :-1], b[0, :-1]))   # posições anteriores: True
-    print(torch.allclose(a[0, -1], b[0, -1]))     # última posição: False
+    x2[0, -1] = x2[0, -1] + 1
+    a, b = bloco(x), bloco(x2)
+    print(a.shape)
+    print(torch.allclose(a[0, :-1], b[0, :-1]))
+    print(torch.allclose(a[0, -1], b[0, -1]))
 
     
     

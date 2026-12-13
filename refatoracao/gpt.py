@@ -3,11 +3,25 @@ import argparse
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers, processors
 import os
 import hashlib
+import torch.nn as nn
 
 VOCAB_SIZE = 16000
 WINDOW_LENGTH = 256
 BATCH_SIZE = 64
 RANDOM_SEED = 123
+EMBEDDING_DIMENSIONS = 256
+
+class Model(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.embeddings = nn.Embedding(VOCAB_SIZE, EMBEDDING_DIMENSIONS)
+        self.pos_embeddings = nn.Embedding(WINDOW_LENGTH, EMBEDDING_DIMENSIONS)
+    def forward(self, x):
+        embedded_windows = self.embeddings(x)
+        positions = torch.arange(x.shape[1], device=x.device) #represents the given window length
+        embedded_positions = self.pos_embeddings(positions)
+        return embedded_windows + embedded_positions
+
 
 def tokenize_with_cache(tokenizer, text, cache_dir):
     tokenizer_hash = hashlib.sha256(tokenizer.to_str().encode("utf-8")).hexdigest()[:8]
@@ -73,6 +87,9 @@ def train_model(model_path, corpus_path, cache_dir):
 
     base_batches = [torch.stack(base_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(base_windows)//BATCH_SIZE)]
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
+    
+    model = Model()
+    print(model(base_batches[0]).shape)
 
 
     

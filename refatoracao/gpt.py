@@ -12,6 +12,7 @@ RANDOM_SEED = 123
 EMBEDDING_DIMENSIONS = 256
 NUM_ATTENTION_HEADS = 4
 NUM_TRANSFORMER_BLOCKS = 4
+LEARNING_RATE = 3e-4
 
 class Model(nn.Module):
     def __init__(self, weight_tying=False):
@@ -152,6 +153,10 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
 
 def train_model(model_path, corpus_path, cache_dir, weight_tying):
     torch.manual_seed(RANDOM_SEED)
+    device = "mps"
+    if not torch.backends.mps.is_available():
+        device = "cpu"
+    
     tokenizer_path = os.path.join(model_path, "tokenizer.json")
     if not os.path.exists(tokenizer_path):
         raise FileNotFoundError("run train_tokenizer first")    
@@ -178,6 +183,21 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
     model = Model(weight_tying)
+    model = model.to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
+
+    for i in range(len(base_batches)):
+        base_batch = base_batches[i].to(device)
+        offset_batch = offset_batches[i].to(device)
+        logits = model(base_batch)
+        flattened_logits = logits.flatten(0, 1) #joins all windows from batch
+        flattened_targets = offset_batch.flatten() #same
+        loss = torch.nn.functional.cross_entropy(flattened_logits, flattened_targets)
+        print(loss)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
 
 
     

@@ -16,11 +16,25 @@ class Model(nn.Module):
         super().__init__()
         self.embeddings = nn.Embedding(VOCAB_SIZE, EMBEDDING_DIMENSIONS)
         self.pos_embeddings = nn.Embedding(WINDOW_LENGTH, EMBEDDING_DIMENSIONS)
+
     def forward(self, x):
         embedded_windows = self.embeddings(x)
         positions = torch.arange(x.shape[1], device=x.device) #represents the given window length
         embedded_positions = self.pos_embeddings(positions)
         return embedded_windows + embedded_positions
+
+class LayerNorm(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.scale = nn.Parameter(torch.ones(EMBEDDING_DIMENSIONS))
+        self.shift = nn.Parameter(torch.zeros(EMBEDDING_DIMENSIONS))
+        self.eps = 1e-5
+
+    def forward(self, x):
+        normalized = x - x.mean(dim=-1, keepdim=True)
+        variance = normalized.var(dim=-1, keepdim=True, unbiased=False)
+        normalized = normalized / (torch.sqrt(variance + self.eps))
+        return self.scale * normalized + self.shift
 
 
 def tokenize_with_cache(tokenizer, text, cache_dir):
@@ -89,7 +103,9 @@ def train_model(model_path, corpus_path, cache_dir):
     offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
     
     model = Model()
-    print(model(base_batches[0]).shape)
+    ln = LayerNorm()
+    saida = ln(model(base_batches[0]))
+    print(saida.shape, saida[0, 0].mean().item(), saida[0, 0].std().item())
 
 
     

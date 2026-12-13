@@ -22,3 +22,6 @@ colab/llm-trabalho.zip
 
 # treinos locais (cache de tokens e checkpoints)
 work/
+
+# saídas da refatoração (tokenizador e modelo treinados)
+model/

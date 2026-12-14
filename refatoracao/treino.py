@@ -99,38 +99,42 @@ def log_csv(csv_path, step, loss_train, loss_val, learning_rate, tokens_per_s, p
     writer.writerow([step, loss_train, loss_val, learning_rate, tokens_per_s, peak_memory_mb, time_s])
     file.close()
 
-def load_backup(backup_path, model, optimizer):
+def load_backup(backup_path, device):
     backup = torch.load(backup_path)
+    model = Model(backup["weight_tying"]).to(device)
     model.load_state_dict(backup["model"])
+    optimizer = create_optimizer(model)
     optimizer.load_state_dict(backup["optimizer"])
-    return backup["step"]
+    return model, optimizer, backup["step"]
 
 def save_backup(backup_dir, backup_filename, model, optimizer, step):
     os.makedirs(backup_dir, exist_ok=True)
     backup_path = os.path.join(backup_dir, backup_filename)
-    torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(), "step": step + 1}, backup_path+".tmp")
+    torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(), "step": step + 1, "weight_tying": model.weight_tying}, backup_path+".tmp")
     os.replace(backup_path + ".tmp", backup_path)
 
 
-def train_model(model_path, corpus_path, validation_path, cache_dir, log_dir, backup_dir, load_backup_from_path, weight_tying):
+
+
+def train_model(model_dir, corpus_path, validation_path, cache_dir, log_dir, backup_dir, load_backup_from_path, weight_tying):
     torch.manual_seed(RANDOM_SEED)
     device = get_device()
     log_path = start_csv(log_dir)
 
-    tokenizer = load_tokenizer(model_path)
+    tokenizer = load_tokenizer(model_dir)
     base_batches, offset_batches = break_into_batches(load_tokens(tokenizer, corpus_path, cache_dir))
     validation_base_batches, validation_offset_batches = break_into_batches(load_tokens(tokenizer, validation_path, cache_dir))
 
     model = Model(weight_tying).to(device)
     optimizer = create_optimizer(model)
+    starting_step = 0
+    if load_backup_from_path:
+        model, optimizer, starting_step = load_backup(load_backup_from_path, device)
     
     param_count = sum(p.numel() for p in model.parameters())
     print("param count:", param_count)
     with open(os.path.join(log_dir, "param_count.txt"), "w") as f:
         f.write(f"{param_count}\n")
-    starting_step = 0
-    if load_backup_from_path:
-        starting_step = load_backup(load_backup_from_path, model, optimizer)
     current_backup_filename = "backup_"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S")+".pt"
 
     start_time = time.time()
@@ -154,3 +158,5 @@ def train_model(model_path, corpus_path, validation_path, cache_dir, log_dir, ba
         tps = (WINDOW_LENGTH * BATCH_SIZE) / (step_end - step_start)
         peak_mem = max(peak_mem, torch.mps.driver_allocated_memory()/ (2**20))
         log_csv(log_path, step+1, loss.item(), val_loss, learning_rate(step, total), tps, peak_mem, time.time() - start_time)
+
+    save_backup(model_dir, "final_"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S")+".pt", model, optimizer, len(base_batches)-1)

@@ -9,7 +9,7 @@ from tokenizers import Tokenizer, decoders, models, pre_tokenizers, processors, 
 from config import BATCH_SIZE, VOCAB_SIZE, WINDOW_LENGTH
 
 
-def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
+def train_tokenizer(model_dir, tokenizer_implementation, corpus_path):
     if tokenizer_implementation != "lib":
         raise NotImplementedError #TODO
 
@@ -25,8 +25,8 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
 
     tokenizer.train_from_iterator(corpus, trainer=trainer)
 
-    os.makedirs(model_path, exist_ok=True)
-    tokenizer.save(os.path.join(model_path, "tokenizer.json"))
+    os.makedirs(model_dir, exist_ok=True)
+    tokenizer.save(os.path.join(model_dir, "tokenizer.json"))
 
 
 def load_tokenizer(model_path):

@@ -88,6 +88,7 @@ class Model(nn.Module):
         self.blocks = nn.Sequential(*[TransformerBlock() for _ in range(NUM_TRANSFORMER_BLOCKS)])
         self.final_layernorm = LayerNorm()
         self.output_head = nn.Linear(EMBEDDING_DIMENSIONS, VOCAB_SIZE, bias=False)
+        self.weight_tying = weight_tying
         if weight_tying:
             self.output_head.weight = self.embeddings.weight
 

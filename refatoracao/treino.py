@@ -54,10 +54,11 @@ def calculate_loss_on_batch(model, base_batch, target_batch, device, is_validati
         model.eval()
     base_batch = base_batch.to(device)
     target_batch = target_batch.to(device)
-    logits = model(base_batch)
-    flattened_logits = logits.flatten(0, 1) #joins all windows from batch
-    flattened_targets = target_batch.flatten() #same
-    loss = torch.nn.functional.cross_entropy(flattened_logits, flattened_targets)
+    with torch.autocast(device, dtype=torch.bfloat16): #mixed precision
+        logits = model(base_batch).float()
+        flattened_logits = logits.flatten(0, 1) #joins all windows from batch
+        flattened_targets = target_batch.flatten() #same
+        loss = torch.nn.functional.cross_entropy(flattened_logits, flattened_targets)
     return loss
 
 
@@ -122,7 +123,11 @@ def train_model(model_path, corpus_path, validation_path, cache_dir, log_dir, ba
 
     model = Model(weight_tying).to(device)
     optimizer = create_optimizer(model)
-
+    
+    param_count = sum(p.numel() for p in model.parameters())
+    print("param count:", param_count)
+    with open(os.path.join(log_dir, "param_count.txt"), "w") as f:
+        f.write(f"{param_count}\n")
     starting_step = 0
     if load_backup_from_path:
         starting_step = load_backup(load_backup_from_path, model, optimizer)

@@ -11,10 +11,10 @@ BPB saíram dele.
 
 | Arquivo | O que tem |
 |---|---|
-| `gpt.py` | Ponto de entrada: lê os argumentos e chama o modo (`train_tokenizer`, `train_model`, `generate`, `evaluate`) |
+| `gpt.py` | Ponto de entrada: lê os argumentos e chama o modo (`train_tokenizer`, `tokenizer_stats`, `train_model`, `generate`, `evaluate`) |
 | `config.py` | Hiperparâmetros (vocabulário, contexto, lote, dimensões, learning rate, semente) |
 | `modelo.py` | LayerNorm, FeedForward, atenção multi-cabeça com máscara causal, bloco Transformer, modelo com `weight_tying` |
-| `dataset.py` | Treino do tokenizador (BPE ByteLevel 16k), tokenização com cache, janelas sem sobreposição e lotes |
+| `dataset.py` | Treino do tokenizador (BPE ByteLevel 16k), fertilidade e segmentação contra o gpt2 do tiktoken, tokenização com cache, janelas sem sobreposição e lotes |
 | `treino.py` | AdamW (decay só nas lineares), warmup + cosseno, clipping, precisão mista bf16, validação, log CSV, backup e retomada |
 | `generation.py` | Geração: greedy, temperatura, top-k, top-p |
 | `evaluation.py` | BPB de um checkpoint num arquivo de texto |
@@ -27,8 +27,9 @@ Resultados versionados:
 |---|---|
 | `logs/refatoracao/<experimento>/*.csv` | Log por passo: loss de treino, loss de validação (a cada 10%), LR, tokens/s, memória de pico, tempo |
 | `logs/refatoracao/<experimento>/param_count.txt` | Número de parâmetros do modelo treinado |
-| `resultados/refatoracao/curvas.png` | Curvas dos dois experimentos |
-| `resultados/refatoracao/amostras.md` | 3 prompts fixos × 2 modelos × greedy, temperatura 0,7, top-k 5, top-k 5 + top-p 0,9 |
+| `resultados/tokenizador.txt` | Fertilidade na validação (nosso 16k vs gpt2) e segmentação de acentos, clíticos e conjugações |
+| `resultados/curvas.png` | Curvas dos dois experimentos |
+| `resultados/amostras.md` | 3 prompts fixos × 2 modelos × greedy, temperatura 0,7, top-k 5, top-k 5 + top-p 0,9 |
 
 ## Comandos
 
@@ -50,6 +51,12 @@ Tokenizador (grava `model/tokenizer.json`):
 
 ```bash
 .venv/bin/python gpt.py --mode train_tokenizer
+```
+
+Fertilidade e segmentação do tokenizador, comparando com o gpt2 do tiktoken:
+
+```bash
+.venv/bin/python gpt.py --mode tokenizer_stats > resultados/tokenizador.txt
 ```
 
 Treino, um comando por experimento (~11 min cada no Mac):
@@ -103,6 +110,16 @@ e na cabeça de saída. Embeddings iniciados com desvio 0,02. Lote de 64 janelas
 Learning rate: sobe linearmente de 1e-4 a 1e-3 nos primeiros 10% dos passos e desce em cosseno até
 1e-5. AdamW com weight decay 0,1 só nos pesos das `nn.Linear`. Gradient clipping em 1,0.
 Precisão mista com `torch.autocast` em bf16 (logits convertidos para fp32 antes da entropia cruzada).
+
+## Tokenizador
+
+BPE em nível de byte, 16.000 tokens, treinado só no `train.txt`. Saiu idêntico, byte a byte, ao
+tokenizador de referência do professor (mesmo SHA-256 do `tokenizer.json`).
+
+| Validação (1.152 documentos, 1.146.783 palavras) | Tokens | Fertilidade (tokens/palavra) |
+|---|---|---|
+| Nosso BPE 16k | 1.574.990 | 1,373 |
+| gpt2 (tiktoken, 50.257) | 2.785.704 | 2,429 |
 
 ## Resultados (validação)
 

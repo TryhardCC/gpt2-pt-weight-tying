@@ -1,0 +1,24 @@
+doc count: 1152
+word count: 1146783
+our token count: 1574990 our fertility: 1.373398454633527
+their token count: 2785704 their fertility: 2.4291465778617227
+
+accents:
+informação | ours:  informação (1) | gpt2:  inform/a/ç/ão (4)
+análise | ours:  análise (1) | gpt2:  an/á/l/ise (4)
+público | ours:  público (1) | gpt2:  p/ú/b/lic/o (5)
+pôr | ours:  pô/r (2) | gpt2:  p/ô/r (3)
+
+clitics:
+dá-lo | ours:  dá/-/lo (3) | gpt2:  d/á/-/lo (4)
+fazê-lo | ours:  faz/ê/-/lo (4) | gpt2:  f/az/ê/-/lo (5)
+encontra-se | ours:  encontra/-/se (3) | gpt2:  enc/ont/ra/-/se (5)
+tornou-se | ours:  tornou/-/se (3) | gpt2:  torn/ou/-/se (4)
+
+conjugations:
+estudávamos | ours:  estud/á/vamos (3) | gpt2:  est/ud/á/v/am/os (6)
+realizaram | ours:  realizaram (1) | gpt2:  real/iz/aram (3)
+desenvolvesse | ours:  desenvol/vesse (2) | gpt2:  des/env/olves/se (4)
+fizéssemos | ours:  fiz/és/semos (3) | gpt2:  f/iz/és/se/mos (5)
+
+sample fertility (12 words) | ours: 2.25 | gpt2: 4.33

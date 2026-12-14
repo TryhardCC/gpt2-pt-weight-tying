@@ -4,14 +4,14 @@
 
 import argparse
 
-from dataset import train_tokenizer
+from dataset import train_tokenizer, tokenizer_stats
 from treino import train_model
 from generation import generate
 from evaluation import evaluate
 
 def main():
     arg_parser = argparse.ArgumentParser()
-    arg_parser.add_argument("--mode", default="generate", choices=["generate", "train_model", "train_tokenizer", "evaluate"])
+    arg_parser.add_argument("--mode", default="generate", choices=["generate", "train_model", "train_tokenizer", "evaluate", "tokenizer_stats"])
     arg_parser.add_argument("--model_dir", default="./model")
     arg_parser.add_argument("--model_path", default="")
     arg_parser.add_argument("--tokenizer_implementation", default="lib", choices=["lib", "lib_join_words", "hand_implemented"])
@@ -39,6 +39,8 @@ def main():
         train_tokenizer(args.model_dir, args.tokenizer_implementation, args.corpus_path)
     elif args.mode == "evaluate":
         evaluate(args.model_dir, args.model_path, args.validation_path, args.cache_dir)
+    elif args.mode == "tokenizer_stats":
+        tokenizer_stats(args.model_dir, args.validation_path)
 
 
 if __name__ == "__main__":

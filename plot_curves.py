@@ -27,7 +27,7 @@ def summarize(name, df):
 def main():
     arg_parser = argparse.ArgumentParser()
     arg_parser.add_argument("csvs", nargs="+") #one csv per training; the folder name is the label
-    arg_parser.add_argument("--output", default="./resultados/refatoracao/curvas.png")
+    arg_parser.add_argument("--output", default="./resultados/curvas.png")
     args = arg_parser.parse_args()
 
     figure, (loss_axis, lr_axis) = plt.subplots(2, 1, figsize=(8, 7), sharex=True, gridspec_kw={"height_ratios": [3, 1]})

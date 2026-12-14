@@ -1,5 +1,3 @@
-# O treino: learning rate, otimizador, loss, validação e o laço principal.
-
 import math
 
 import torch
@@ -15,7 +13,6 @@ def get_device():
     if torch.backends.mps.is_available():
         return "mps"
     return "cpu"
-
 
 def learning_rate(step, total):
     warmup = total * WARMUP_FRAC

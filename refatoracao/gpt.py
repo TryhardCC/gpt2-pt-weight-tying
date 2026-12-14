@@ -1,4 +1,3 @@
-# Ponto de entrada: lê os argumentos e chama o modo escolhido.
 #   python refatoracao/gpt.py --mode train_tokenizer
 #   python refatoracao/gpt.py --mode train_model [--weight_tying]
 

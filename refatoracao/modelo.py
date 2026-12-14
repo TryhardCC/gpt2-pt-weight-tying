@@ -1,5 +1,3 @@
-# O GPT, peça por peça, de baixo para cima: LayerNorm, FeedForward, Attention, TransformerBlock, Model.
-
 import torch
 import torch.nn as nn
 
@@ -85,6 +83,8 @@ class Model(nn.Module):
         super().__init__()
         self.embeddings = nn.Embedding(VOCAB_SIZE, EMBEDDING_DIMENSIONS)
         self.pos_embeddings = nn.Embedding(WINDOW_LENGTH, EMBEDDING_DIMENSIONS)
+        torch.nn.init.normal_(self.embeddings.weight, std=0.02) #this fixes weight tying
+        torch.nn.init.normal_(self.pos_embeddings.weight, std=0.02)
         self.blocks = nn.Sequential(*[TransformerBlock() for _ in range(NUM_TRANSFORMER_BLOCKS)])
         self.final_layernorm = LayerNorm()
         self.output_head = nn.Linear(EMBEDDING_DIMENSIONS, VOCAB_SIZE, bias=False)

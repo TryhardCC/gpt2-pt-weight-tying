@@ -1,17 +1,15 @@
-# Todas as constantes do projeto num lugar só.
-
-# Tokenizador e dados
+# tokenizer+data
 VOCAB_SIZE = 16000
-WINDOW_LENGTH = 256          # tokens por janela (o contexto do modelo)
-BATCH_SIZE = 64              # janelas por passo de treino
+WINDOW_LENGTH = 256
+BATCH_SIZE = 64
 RANDOM_SEED = 123
 
-# Modelo
+# model
 EMBEDDING_DIMENSIONS = 256
 NUM_ATTENTION_HEADS = 4
 NUM_TRANSFORMER_BLOCKS = 4
 
-# Treino (Apêndice D)
+# training
 START_LEARNING_RATE = 1e-4
 MAX_LEARNING_RATE = 1e-3
 MIN_LEARNING_RATE = 1e-5

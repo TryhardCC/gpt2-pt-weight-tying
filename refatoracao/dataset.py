@@ -53,7 +53,6 @@ def tokenize_with_cache(tokenizer, text, cache_dir):
 
 
 def load_tokens(tokenizer, text_path, cache_dir):
-    """Lê um arquivo de texto e devolve os ids dos tokens (com cache)."""
     text = open(text_path, encoding="utf-8").read()
     return tokenize_with_cache(tokenizer, text, cache_dir)
 

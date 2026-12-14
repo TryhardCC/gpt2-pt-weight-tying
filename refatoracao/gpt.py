@@ -90,7 +90,7 @@ class Attention(nn.Module):
 
 
         weights = query @ key.transpose(2, 3)
-        weights = head_size ** 0.5 / weights
+        weights = weights / head_size ** 0.5
         mask = torch.triu(torch.ones(token_count, token_count, device=x.device), diagonal=1).bool()
         weights = weights.masked_fill(mask, -torch.inf)
         weights = torch.softmax(weights, dim=-1)
@@ -165,8 +165,48 @@ def train_tokenizer(model_path, tokenizer_implementation, corpus_path):
     os.makedirs(model_path, exist_ok=True)
     tokenizer.save(os.path.join(model_path, "tokenizer.json"))
 
+def calculate_loss_on_batch(model, base_batch, target_batch, device, is_validation):
+    if is_validation:
+        model.eval()
+    base_batch = base_batch.to(device)
+    target_batch = target_batch.to(device)
+    logits = model(base_batch)
+    flattened_logits = logits.flatten(0, 1) #joins all windows from batch
+    flattened_targets = target_batch.flatten() #same
+    loss = torch.nn.functional.cross_entropy(flattened_logits, flattened_targets)
+    return loss
 
-def train_model(model_path, corpus_path, cache_dir, weight_tying):
+def break_into_windows(tokens):
+    base_windows, offset_windows = [], []
+    
+    for i in range(0, len(tokens), WINDOW_LENGTH):
+        if (i + WINDOW_LENGTH + 1 > len(tokens)):
+            break
+        base_windows.append(tokens[i:i+WINDOW_LENGTH])
+        offset_windows.append(tokens[i+1:i+WINDOW_LENGTH+1])
+
+    order = torch.randperm(len(base_windows))
+
+    base_windows = [base_windows[i] for i in order]
+    offset_windows = [offset_windows[i] for i in order]
+    return base_windows, offset_windows
+
+def break_into_batches(tokens):
+    base_windows, offset_windows = break_into_windows(tokens)
+
+    base_batches = [torch.stack(base_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(base_windows)//BATCH_SIZE)]
+    offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
+    return base_batches, offset_batches
+
+def calculate_validation_loss(model, base_batches, target_batches, device):
+    loss_sum = 0
+    for i in range(len(base_batches)):
+        with torch.no_grad():
+            loss_sum += calculate_loss_on_batch(model, base_batches[i], target_batches[i], device, True).item()
+    return loss_sum / len(base_batches)
+
+
+def train_model(model_path, corpus_path, validation_path, cache_dir, weight_tying):
     torch.manual_seed(RANDOM_SEED)
     device = "mps"
     if not torch.backends.mps.is_available():
@@ -177,25 +217,16 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
         raise FileNotFoundError("run train_tokenizer first")    
 
     tokenizer = Tokenizer.from_file(tokenizer_path)
-    corpus = open(corpus_path, encoding="utf-8").read()
 
+    corpus = open(corpus_path, encoding="utf-8").read()
     corpus_tokens = tokenize_with_cache(tokenizer, corpus, cache_dir)
 
-    base_windows, offset_windows = [], []
+    base_batches, offset_batches = break_into_batches(corpus_tokens)
+ 
+    validation = open(validation_path, encoding="utf-8").read()
+    validation_tokens = tokenize_with_cache(tokenizer, validation, cache_dir)
 
-    for i in range(0, len(corpus_tokens), WINDOW_LENGTH):
-        if (i + WINDOW_LENGTH + 1 > len(corpus_tokens)):
-            break
-        base_windows.append(corpus_tokens[i:i+WINDOW_LENGTH])
-        offset_windows.append(corpus_tokens[i+1:i+WINDOW_LENGTH+1])
-
-    order = torch.randperm(len(base_windows))
-
-    base_windows = [base_windows[i] for i in order]
-    offset_windows = [offset_windows[i] for i in order]
-
-    base_batches = [torch.stack(base_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(base_windows)//BATCH_SIZE)]
-    offset_batches = [torch.stack(offset_windows[i*BATCH_SIZE:(i+1)*BATCH_SIZE]) for i in range(len(offset_windows)//BATCH_SIZE)]
+    validation_base_batches, validation_offset_batches = break_into_batches(validation_tokens)
     
     model = Model(weight_tying)
     model = model.to(device)
@@ -219,21 +250,25 @@ def train_model(model_path, corpus_path, cache_dir, weight_tying):
     ])
 
 
+    print("initial validation loss:", calculate_validation_loss(model, validation_base_batches, validation_offset_batches, device))
+
+
     for i in range(len(base_batches)):
+        model.train()
         for group in optimizer.param_groups:
             group["lr"] = learning_rate(i, len(base_batches))
         
         base_batch = base_batches[i].to(device)
         offset_batch = offset_batches[i].to(device)
-        logits = model(base_batch)
-        flattened_logits = logits.flatten(0, 1) #joins all windows from batch
-        flattened_targets = offset_batch.flatten() #same
-        loss = torch.nn.functional.cross_entropy(flattened_logits, flattened_targets)
-        print(loss)
+        loss = calculate_loss_on_batch(model, base_batch, offset_batch, device, False)
         optimizer.zero_grad()
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), OPTIMIZER_CLIP)
         optimizer.step()
+        print(f"\rtraining is at {(i+1)/len(base_batches)*100:.2f}% ({i+1}/{len(base_batches)}). loss is at {loss.item():.4f}", end="", flush=True)
+        if (i + 1) % (len(base_batches) // 10) == 0 or i+1 == len(base_batches):
+            val_loss = calculate_validation_loss(model, validation_base_batches, validation_offset_batches, device)
+            print(f"\rtraining is at {(i+1)/len(base_batches)*100:.2f}% ({i+1}/{len(base_batches)}). loss is at {loss.item():.4f}, validation loss is at {val_loss:.4f}\033[K")
 
 
 
@@ -255,6 +290,7 @@ def main():
     arg_parser.add_argument("--model_path", default="./model")
     arg_parser.add_argument("--tokenizer_implementation", default="lib", choices=["lib", "lib_join_words", "hand_implemented"])
     arg_parser.add_argument("--corpus_path", default="./corpus/train.txt")
+    arg_parser.add_argument("--validation_path", default="./corpus/val.txt")
     arg_parser.add_argument("--cache_dir", default="./cache")
     arg_parser.add_argument("--weight_tying", action="store_true")
 
@@ -266,11 +302,12 @@ def main():
     corpus_path = args.corpus_path
     cache_dir = args.cache_dir
     weight_tying = args.weight_tying
+    validation_path = args.validation_path
 
     if mode == "generate":
         generate(model_path)
     elif mode == "train_model":
-        train_model(model_path, corpus_path, cache_dir, weight_tying)
+        train_model(model_path, corpus_path, validation_path, cache_dir, weight_tying)
     elif mode == "train_tokenizer":
         train_tokenizer(model_path, tokenizer_implementation, corpus_path)
 

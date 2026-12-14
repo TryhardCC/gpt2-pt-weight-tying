@@ -4,10 +4,13 @@ import torch
 import torch.nn as nn
 
 from config import (MAX_LEARNING_RATE, MIN_LEARNING_RATE, OPTIMIZER_CLIP, RANDOM_SEED,
-                    START_LEARNING_RATE, WARMUP_FRAC, WEIGHT_DECAY)
+                    START_LEARNING_RATE, WARMUP_FRAC, WEIGHT_DECAY, WINDOW_LENGTH, BATCH_SIZE)
 from dataset import break_into_batches, load_tokenizer, load_tokens
 from modelo import Model
-
+import time
+import os
+import csv
+import datetime
 
 def get_device():
     if torch.backends.mps.is_available():
@@ -80,9 +83,38 @@ def training_step(model, optimizer, base_batch, target_batch, lr, device):
     return loss
 
 
-def train_model(model_path, corpus_path, validation_path, cache_dir, weight_tying):
+def start_csv(dir_path):
+    os.makedirs(dir_path, exist_ok=True)
+    filename = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")+".csv"
+    file = open(os.path.join(dir_path, filename), "w", newline="")
+    writer = csv.writer(file)
+    writer.writerow(["step", "loss_train", "loss_val", "learning_rate", "tokens_per_s", "peak_memory_mb", "time_s"])
+    file.close()
+    return os.path.join(dir_path, filename)
+
+def log_csv(csv_path, step, loss_train, loss_val, learning_rate, tokens_per_s, peak_memory_mb, time_s):
+    file = open(csv_path, "a", newline="")
+    writer = csv.writer(file)
+    writer.writerow([step, loss_train, loss_val, learning_rate, tokens_per_s, peak_memory_mb, time_s])
+    file.close()
+
+def load_backup(backup_path, model, optimizer):
+    backup = torch.load(backup_path)
+    model.load_state_dict(backup["model"])
+    optimizer.load_state_dict(backup["optimizer"])
+    return backup["step"]
+
+def save_backup(backup_dir, backup_filename, model, optimizer, step):
+    os.makedirs(backup_dir, exist_ok=True)
+    backup_path = os.path.join(backup_dir, backup_filename)
+    torch.save({"model": model.state_dict(), "optimizer": optimizer.state_dict(), "step": step + 1}, backup_path+".tmp")
+    os.replace(backup_path + ".tmp", backup_path)
+
+
+def train_model(model_path, corpus_path, validation_path, cache_dir, log_dir, backup_dir, load_backup_from_path, weight_tying):
     torch.manual_seed(RANDOM_SEED)
     device = get_device()
+    log_path = start_csv(log_dir)
 
     tokenizer = load_tokenizer(model_path)
     base_batches, offset_batches = break_into_batches(load_tokens(tokenizer, corpus_path, cache_dir))
@@ -91,13 +123,29 @@ def train_model(model_path, corpus_path, validation_path, cache_dir, weight_tyin
     model = Model(weight_tying).to(device)
     optimizer = create_optimizer(model)
 
-    print("initial validation loss:", calculate_validation_loss(model, validation_base_batches, validation_offset_batches, device))
+    starting_step = 0
+    if load_backup_from_path:
+        starting_step = load_backup(load_backup_from_path, model, optimizer)
+    current_backup_filename = "backup_"+datetime.datetime.now().strftime("%Y%m%d-%H%M%S")+".pt"
+
+    start_time = time.time()
+    peak_mem = torch.mps.driver_allocated_memory() / (2**20)
+    init_val_loss = calculate_validation_loss(model, validation_base_batches, validation_offset_batches, device)
+    print("initial validation loss:", init_val_loss)
+    log_csv(log_path, 0, "", init_val_loss,"", "", "", "")
 
     total = len(base_batches)
-    for i in range(total):
-        loss = training_step(model, optimizer, base_batches[i], offset_batches[i], learning_rate(i, total), device)
-
-        print(f"\rtraining is at {(i+1)/total*100:.2f}% ({i+1}/{total}). loss is at {loss.item():.4f}", end="", flush=True)
-        if (i + 1) % (total // 10) == 0 or i+1 == total:
+    for step in range(starting_step, total):
+        step_start = time.time()
+        loss = training_step(model, optimizer, base_batches[step], offset_batches[step], learning_rate(step, total), device)
+        print(f"\rtraining is at {(step+1)/total*100:.2f}% ({step+1}/{total}). loss is at {loss.item():.4f}", end="", flush=True)
+        step_end = time.time()
+        val_loss = ""
+        if (step + 1) % (total // 10) == 0 or step+1 == total:
             val_loss = calculate_validation_loss(model, validation_base_batches, validation_offset_batches, device)
-            print(f"\rtraining is at {(i+1)/total*100:.2f}% ({i+1}/{total}). loss is at {loss.item():.4f}, validation loss is at {val_loss:.4f}\033[K")
+            save_backup(backup_dir, current_backup_filename, model, optimizer, step)
+            print(f"\rtraining is at {(step+1)/total*100:.2f}% ({step+1}/{total}). loss is at {loss.item():.4f}, validation loss is at {val_loss:.4f}\033[K. backup saved at {os.path.join(backup_dir, current_backup_filename)}")
+
+        tps = (WINDOW_LENGTH * BATCH_SIZE) / (step_end - step_start)
+        peak_mem = max(peak_mem, torch.mps.driver_allocated_memory()/ (2**20))
+        log_csv(log_path, step+1, loss.item(), val_loss, learning_rate(step, total), tps, peak_mem, time.time() - start_time)

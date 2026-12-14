@@ -18,6 +18,9 @@ def main():
     arg_parser.add_argument("--tokenizer_implementation", default="lib", choices=["lib", "lib_join_words", "hand_implemented"])
     arg_parser.add_argument("--corpus_path", default="./corpus/train.txt")
     arg_parser.add_argument("--validation_path", default="./corpus/val.txt")
+    arg_parser.add_argument("--log_dir", default="./log")
+    arg_parser.add_argument("--backup_path", default="./backup")
+    arg_parser.add_argument("--load_backup", default=None)
     arg_parser.add_argument("--cache_dir", default="./cache")
     arg_parser.add_argument("--weight_tying", action="store_true")
 
@@ -26,7 +29,7 @@ def main():
     if args.mode == "generate":
         generate(args.model_path)
     elif args.mode == "train_model":
-        train_model(args.model_path, args.corpus_path, args.validation_path, args.cache_dir, args.weight_tying)
+        train_model(args.model_path, args.corpus_path, args.validation_path, args.cache_dir, args.log_dir, args.backup_path, args.load_backup, args.weight_tying)
     elif args.mode == "train_tokenizer":
         train_tokenizer(args.model_path, args.tokenizer_implementation, args.corpus_path)
 

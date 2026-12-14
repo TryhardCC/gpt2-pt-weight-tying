@@ -1,3 +1,6 @@
+#   python evaluate.py <backup.pt> <text.txt>
+
+import argparse
 import math
 
 import torch
@@ -38,3 +41,17 @@ def evaluate(model_dir, model_path, text_path, cache_dir):
     print(f"loss per token: {loss_sum / token_count:.4f} (perplexity {math.exp(loss_sum / token_count):.1f})")
     print(f"BPB = {bpb:.4f}")
     return bpb
+
+
+def main():
+    arg_parser = argparse.ArgumentParser()
+    arg_parser.add_argument("model_path") #the backup .pt
+    arg_parser.add_argument("text_path")
+    arg_parser.add_argument("--model_dir", default="./model") #where tokenizer.json is
+    arg_parser.add_argument("--cache_dir", default="./cache")
+    args = arg_parser.parse_args()
+    evaluate(args.model_dir, args.model_path, args.text_path, args.cache_dir)
+
+
+if __name__ == "__main__":
+    main()

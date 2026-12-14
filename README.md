@@ -17,7 +17,7 @@ BPB saíram dele.
 | `dataset.py` | Treino do tokenizador (BPE ByteLevel 16k), fertilidade e segmentação contra o gpt2 do tiktoken, tokenização com cache, janelas sem sobreposição e lotes |
 | `treino.py` | AdamW (decay só nas lineares), warmup + cosseno, clipping, precisão mista bf16, validação, log CSV, backup e retomada |
 | `generation.py` | Geração: greedy, temperatura, top-k, top-p |
-| `evaluation.py` | BPB de um checkpoint num arquivo de texto |
+| `evaluate.py` | BPB de um checkpoint num arquivo de texto (`python evaluate.py <checkpoint> <texto>`) |
 | `plot_curves.py` | Curvas de loss e learning rate a partir dos CSVs, com resumo das métricas |
 | `test_refatoracao.py` | Testes (formato, máscara causal, parâmetros, decay, LR, lotes, loss inicial, retomada) |
 
@@ -72,10 +72,14 @@ Treino, um comando por experimento (~11 min cada no Mac):
 Para retomar um treino interrompido, repita o comando com `--load_backup backup/<experimento>/backup_<data>.pt`.
 O backup é salvo a cada 10% do treino; o de 100% é o modelo final.
 
-BPB (troque `--validation_path` pelo arquivo de teste quando ele for liberado):
+BPB (troque `corpus/val.txt` pelo arquivo de teste quando ele for liberado):
 
 ```bash
-.venv/bin/python gpt.py --mode evaluate --model_path backup/vanilla/backup_20261214-154131.pt --validation_path corpus/val.txt
+.venv/bin/python evaluate.py backup/vanilla/backup_20261214-154131.pt corpus/val.txt
+```
+
+```bash
+.venv/bin/python evaluate.py backup/weight_tying/backup_20261214-155341.pt corpus/val.txt
 ```
 
 Geração:

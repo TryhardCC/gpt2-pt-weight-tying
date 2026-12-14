@@ -7,7 +7,7 @@ import argparse
 from dataset import train_tokenizer, tokenizer_stats
 from treino import train_model
 from generation import generate
-from evaluation import evaluate
+from evaluate import evaluate
 
 def main():
     arg_parser = argparse.ArgumentParser()

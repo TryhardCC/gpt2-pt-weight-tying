@@ -9,7 +9,6 @@ from treino import get_device
 
 
 def bytes_per_token(tokenizer):
-    """How many UTF-8 bytes each token of the vocab stands for (same as the professor's notebook)."""
     vocab_size = tokenizer.get_vocab_size()
     table = torch.tensor([len(tokenizer.decode([i]).encode("utf-8")) for i in range(vocab_size)])
     table[0] = 1 #<|endoftext|> counts as one line break
@@ -17,20 +16,19 @@ def bytes_per_token(tokenizer):
 
 
 def evaluate(model_dir, model_path, text_path, cache_dir):
-    """BPB = sum of losses (nats) / (ln 2 * bytes of the evaluated tokens)."""
     device = get_device()
     model = load_model(model_path, device)
     tokenizer = load_tokenizer(model_dir)
     byte_table = bytes_per_token(tokenizer)
 
     base_windows, offset_windows = break_into_windows(load_tokens(tokenizer, text_path, cache_dir))
-    loss_sum = 0.0 #in nats, summed over every token
+    loss_sum = 0.0
     byte_sum = 0
     with torch.no_grad():
-        for i in range(0, len(base_windows), BATCH_SIZE): #last batch can be smaller, every window counts
+        for i in range(0, len(base_windows), BATCH_SIZE):
             base_batch = torch.stack(base_windows[i:i+BATCH_SIZE]).to(device)
             target_batch = torch.stack(offset_windows[i:i+BATCH_SIZE])
-            logits = model(base_batch).float() #fp32, no autocast: this is the final number
+            logits = model(base_batch).float()
             loss_sum += torch.nn.functional.cross_entropy(logits.flatten(0, 1), target_batch.to(device).flatten(), reduction="sum").item()
             byte_sum += byte_table[target_batch].sum().item()
 

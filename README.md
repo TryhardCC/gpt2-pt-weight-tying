@@ -4,11 +4,10 @@ Disciplina de LLM da UFCG (prof. Leandro Marinho), trilha graduação. GPT-2 do 
 *Build a Large Language Model (From Scratch)* (Raschka), treinado do zero nas introduções de
 trabalhos acadêmicos da UFCG, comparando o vanilla com **weight tying**.
 
-O código da entrega é o de `refatoracao/`, reescrito por mim do zero. Os dois treinos oficiais, as
-amostras, as curvas e o BPB saíram dele. O código antigo da raiz (`model.py`, `train.py`, ...) é uma
-versão anterior e não foi usado nos resultados (ver o fim deste arquivo).
+Todo o código foi reescrito por mim do zero; os dois treinos oficiais, as amostras, as curvas e o
+BPB saíram dele.
 
-## Arquivos (`refatoracao/`)
+## Arquivos
 
 | Arquivo | O que tem |
 |---|---|
@@ -44,23 +43,23 @@ O corpus não vai para o git; deixe `train.txt` e `val.txt` em `./corpus`.
 Testes (uns 5 s na CPU):
 
 ```bash
-.venv/bin/pytest refatoracao/test_refatoracao.py -v
+.venv/bin/pytest test_refatoracao.py -v
 ```
 
 Tokenizador (grava `model/tokenizer.json`):
 
 ```bash
-.venv/bin/python refatoracao/gpt.py --mode train_tokenizer
+.venv/bin/python gpt.py --mode train_tokenizer
 ```
 
 Treino, um comando por experimento (~11 min cada no Mac):
 
 ```bash
-.venv/bin/python refatoracao/gpt.py --mode train_model --log_dir logs/refatoracao/vanilla --backup_path backup/vanilla
+.venv/bin/python gpt.py --mode train_model --log_dir logs/refatoracao/vanilla --backup_path backup/vanilla
 ```
 
 ```bash
-.venv/bin/python refatoracao/gpt.py --mode train_model --weight_tying --log_dir logs/refatoracao/weight_tying --backup_path backup/weight_tying
+.venv/bin/python gpt.py --mode train_model --weight_tying --log_dir logs/refatoracao/weight_tying --backup_path backup/weight_tying
 ```
 
 Para retomar um treino interrompido, repita o comando com `--load_backup backup/<experimento>/backup_<data>.pt`.
@@ -69,19 +68,19 @@ O backup é salvo a cada 10% do treino; o de 100% é o modelo final.
 BPB (troque `--validation_path` pelo arquivo de teste quando ele for liberado):
 
 ```bash
-.venv/bin/python refatoracao/gpt.py --mode evaluate --model_path backup/vanilla/backup_20261214-154131.pt --validation_path corpus/val.txt
+.venv/bin/python gpt.py --mode evaluate --model_path backup/vanilla/backup_20261214-154131.pt --validation_path corpus/val.txt
 ```
 
 Geração:
 
 ```bash
-.venv/bin/python refatoracao/gpt.py --mode generate --model_path backup/vanilla/backup_20261214-154131.pt --generation_initial_text "Nos últimos anos," --top_k 5 --top_p 0.9
+.venv/bin/python gpt.py --mode generate --model_path backup/vanilla/backup_20261214-154131.pt --generation_initial_text "Nos últimos anos," --top_k 5 --top_p 0.9
 ```
 
 Curvas:
 
 ```bash
-.venv/bin/python refatoracao/plot_curves.py logs/refatoracao/vanilla/*.csv logs/refatoracao/weight_tying/*.csv
+.venv/bin/python plot_curves.py logs/refatoracao/vanilla/*.csv logs/refatoracao/weight_tying/*.csv
 ```
 
 Hash de um checkpoint:
@@ -125,15 +124,3 @@ Os checkpoints não vão para o git (`*.pt` no `.gitignore`); o hash identifica 
 | vanilla | `backup/vanilla/backup_20261214-154131.pt` | `92207a01b24f55cd4d7c28698caa369e7357b1dc35b24fb1f5ee1dc14f113785` |
 | weight_tying | `backup/weight_tying/backup_20261214-155341.pt` | `277127658d43a94587ccaf295861c7181eb56a893c1d5cc102a33266046b2b2f` |
 | tokenizador | `model/tokenizer.json` | `05cd1d878f679dd7dd67fda7b962705fa1f73525c89b10935d835da9493f8bdf` |
-
-## Código anterior (não usado nos resultados)
-
-A raiz tem a primeira versão do projeto (`model.py`, `dados.py`, `train.py`, `evaluate.py`,
-`plot_curvas.py`, `configs/`, `colab/`, `tests/test_gpt.py`), com fp16 + GradScaler para a T4 do
-Colab. Ela serviu de referência para a refatoração (os testes de `refatoracao/` são equivalentes aos
-de `tests/test_gpt.py`), mas os números acima vêm todos de `refatoracao/`. Os testes antigos continuam
-passando:
-
-```bash
-.venv/bin/python -m pytest -v
-```

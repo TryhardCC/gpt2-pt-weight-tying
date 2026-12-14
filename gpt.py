@@ -1,6 +1,6 @@
-#   python refatoracao/gpt.py --mode train_tokenizer
-#   python refatoracao/gpt.py --mode train_model [--weight_tying]
-#   python refatoracao/gpt.py --mode evaluate --model_path <backup.pt> --validation_path <text.txt>
+#   python gpt.py --mode train_tokenizer
+#   python gpt.py --mode train_model [--weight_tying]
+#   python gpt.py --mode evaluate --model_path <backup.pt> --validation_path <text.txt>
 
 import argparse
 

@@ -1,28 +1,31 @@
-# corpus (287 MB, distribuído pelo professor) e o link local para ele
+# corpus (distribuído pelo professor) e o link local para ele
 corpus
 corpus/
 *.zip
 *.parquet
 
-# checkpoints e tokens pré-tokenizados
+# checkpoints (os hashes e o link do Drive estão no README) e cache de tokens
 *.pt
 *.pt.tmp
-*.npy
-checkpoints/
+cache/
+model/
 
 # ambiente Python
 .venv/
-venv/
-cache/
 __pycache__/
 *.pyc
 .pytest_cache/
 .DS_Store
-.ipynb_checkpoints/
-colab/llm-trabalho.zip
 
-# treinos locais (cache de tokens e checkpoints)
+# material de estudo e rascunhos locais, fora da entrega
+ESTRUTURA_antes_de_organizar.txt
+ROTEIRO.md
+TAREFAS.md
+aulao.md
+plano-estudo.md
+pseudocodigo.txt
+enunciado.txt
+aulas/
+tokenizer/
 work/
-
-# saídas da refatoração (tokenizador e modelo treinados)
-model/
+colab/

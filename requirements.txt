@@ -1,7 +1,6 @@
 torch
 numpy
 tokenizers
-pyyaml
 matplotlib
 pandas
 pytest

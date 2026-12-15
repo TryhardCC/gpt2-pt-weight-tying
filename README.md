@@ -20,6 +20,7 @@ BPB saíram dele.
 | `evaluate.py` | BPB de um checkpoint num arquivo de texto (`python evaluate.py <checkpoint> <texto>`) |
 | `plot_curves.py` | Curvas de loss e learning rate a partir dos CSVs, com resumo das métricas |
 | `medidas_extras.py` | Medidas citadas no relatório: fp32 vs bf16 vs fp16 (ms/passo e memória) e tokens/s da geração |
+| `relatorio/relatorio.md` | Relatório |
 | `test_refatoracao.py` | Testes (formato, máscara causal, parâmetros, decay, LR, lotes, loss inicial, retomada) |
 
 Resultados versionados:
@@ -146,7 +147,9 @@ tokenizador de referência do professor (mesmo SHA-256 do `tokenizer.json`).
 
 ## Checkpoints da entrega (SHA-256)
 
-Os checkpoints não vão para o git (`*.pt` no `.gitignore`); o hash identifica o arquivo entregue.
+Os checkpoints não vão para o git (o vanilla passa do limite de 100 MB do GitHub). Eles estão no
+Google Drive: <https://drive.google.com/drive/folders/1TlDnl70C9vNOGZYGXHblB2LhgcN6oev1?usp=sharing>.
+Depois de baixar, coloque cada um no caminho da tabela e confira o hash com `shasum -a 256 <arquivo>`.
 
 | Experimento | Arquivo | SHA-256 |
 |---|---|---|

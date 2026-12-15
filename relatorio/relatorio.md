@@ -225,7 +225,7 @@ só: o regime em que a regularização do weight tying mais ajudaria (overfittin
 ## 7. Reprodutibilidade
 
 O README tem um comando por experimento. Os logs de treino (CSV por passo) estão em
-`logs/refatoracao/`, os resultados derivados em `resultados/`, e `test_refatoracao.py` testa formatos,
+`logs/`, os resultados derivados em `resultados/`, e `test_gpt.py` testa formatos,
 máscara causal, parâmetros, weight decay, learning rate, lotes, loss inicial e retomada. SHA-256 dos
 checkpoints finais: vanilla `92207a01b24f55cd4d7c28698caa369e7357b1dc35b24fb1f5ee1dc14f113785`;
 weight tying `277127658d43a94587ccaf295861c7181eb56a893c1d5cc102a33266046b2b2f`.
@@ -233,16 +233,16 @@ weight tying `277127658d43a94587ccaf295861c7181eb56a893c1d5cc102a33266046b2b2f`.
 ## Declaração de uso de IA
 
 Usei o Claude (Anthropic) durante todo o trabalho, principalmente como professor e revisor. Escrevi
-eu mesmo, com o Claude revisando e apontando erros que eu depois corrigia: o modelo (`modelo.py`), o
-laço de treino com otimizador, learning rate, clipping, validação, log, backup e precisão mista
-(`treino.py`), a geração com as quatro estratégias de decodificação (`generation.py`), o treino do
-tokenizador, as janelas, os lotes e a fertilidade (`dataset.py`) e o ponto de entrada (`gpt.py`).
+eu mesmo, com o Claude revisando e apontando erros: o modelo (`modelo.py`), o laço de treino
+(`treino.py`), a geração (`generation.py`), o treino do tokenizador, as janelas, os lotes e a
+fertilidade (`dataset.py`) e o ponto de entrada (`gpt.py`).
 
-O Claude escreveu: os testes (`test_refatoracao.py`), o gráfico das curvas (`plot_curves.py`), a quebra do arquivo original (um monolito) em vários sub-arquivos, o script de medidas
-extras (`medidas_extras.py`) e o README. Ele
-também explicou os conceitos ao longo do caminho (atenção, LayerNorm, backward, AdamW, entre outros).
-Neste relatório, o Claude montou um pequeno esqueleto com a estrutura e os números; com base nele, eu escrevi o relatório de modo "sujo", com minhas palavras, e o Claude limpou e formatou esse texto, além de encurtá-lo pela metade depois. Tudo criado
-pelo Claude foi revisado por mim depois.
+O Claude escreveu: os testes (`test_gpt.py`), o gráfico das curvas (`plot_curves.py`), a quebra do
+arquivo original em vários sub-arquivos, o script de medidas extras (`medidas_extras.py`) e o README.
+Ele também explicou os conceitos ao longo do caminho. Neste relatório, o Claude montou um esqueleto
+com a estrutura e os números; com base nele, eu escrevi o relatório de modo "sujo", e o Claude limpou
+e formatou esse texto, além de encurtá-lo pela metade depois. Tudo criado pelo Claude foi revisado
+por mim.
 
 ## Trabalhos relacionados e referências
 

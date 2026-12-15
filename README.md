@@ -21,14 +21,14 @@ BPB saíram dele.
 | `plot_curves.py` | Curvas de loss e learning rate a partir dos CSVs, com resumo das métricas |
 | `medidas_extras.py` | Medidas citadas no relatório: fp32 vs bf16 vs fp16 (ms/passo e memória) e tokens/s da geração |
 | `relatorio/relatorio.md` | Relatório |
-| `test_refatoracao.py` | Testes (formato, máscara causal, parâmetros, decay, LR, lotes, loss inicial, retomada) |
+| `test_gpt.py` | Testes (formato, máscara causal, parâmetros, decay, LR, lotes, loss inicial, retomada) |
 
 Resultados versionados:
 
 | Caminho | O que tem |
 |---|---|
-| `logs/refatoracao/<experimento>/*.csv` | Log por passo: loss de treino, loss de validação (a cada 10%), LR, tokens/s, memória de pico, tempo |
-| `logs/refatoracao/<experimento>/param_count.txt` | Número de parâmetros do modelo treinado |
+| `logs/<experimento>/*.csv` | Log por passo: loss de treino, loss de validação (a cada 10%), LR, tokens/s, memória de pico, tempo |
+| `logs/<experimento>/param_count.txt` | Número de parâmetros do modelo treinado |
 | `resultados/tokenizador.txt` | Fertilidade na validação (nosso 16k vs gpt2) e segmentação de acentos, clíticos e conjugações |
 | `resultados/medidas_extras.txt` | Saída do `medidas_extras.py` |
 | `resultados/curvas.png` | Curvas dos dois experimentos |
@@ -47,7 +47,7 @@ O corpus não vai para o git; deixe `train.txt` e `val.txt` em `./corpus`.
 Testes (uns 5 s na CPU):
 
 ```bash
-.venv/bin/pytest test_refatoracao.py -v
+.venv/bin/pytest test_gpt.py -v
 ```
 
 Tokenizador (grava `model/tokenizer.json`):
@@ -65,11 +65,11 @@ Fertilidade e segmentação do tokenizador, comparando com o gpt2 do tiktoken:
 Treino, um comando por experimento (~11 min cada no Mac):
 
 ```bash
-.venv/bin/python gpt.py --mode train_model --log_dir logs/refatoracao/vanilla --backup_path backup/vanilla
+.venv/bin/python gpt.py --mode train_model --log_dir logs/vanilla --backup_path backup/vanilla
 ```
 
 ```bash
-.venv/bin/python gpt.py --mode train_model --weight_tying --log_dir logs/refatoracao/weight_tying --backup_path backup/weight_tying
+.venv/bin/python gpt.py --mode train_model --weight_tying --log_dir logs/weight_tying --backup_path backup/weight_tying
 ```
 
 Para retomar um treino interrompido, repita o comando com `--load_backup backup/<experimento>/backup_<data>.pt`.
@@ -94,7 +94,7 @@ Geração:
 Curvas:
 
 ```bash
-.venv/bin/python plot_curves.py logs/refatoracao/vanilla/*.csv logs/refatoracao/weight_tying/*.csv
+.venv/bin/python plot_curves.py logs/vanilla/*.csv logs/weight_tying/*.csv
 ```
 
 Medidas extras (precisão mista e velocidade de geração):

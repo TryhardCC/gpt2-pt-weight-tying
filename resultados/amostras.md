@@ -1,6 +1,6 @@
-# Amostras de geração (código da refatoração)
+# Amostras de geração
 
-Gerado com `refatoracao/gpt.py --mode generate`, commit f9e0865, semente 123, 100 tokens no total (contando `<|endoftext|>` e o prompt).
+Gerado com `gpt.py --mode generate`, commit f9e0865, semente 123, 100 tokens no total (contando `<|endoftext|>` e o prompt).
 
 ## Modelo: vanilla
 

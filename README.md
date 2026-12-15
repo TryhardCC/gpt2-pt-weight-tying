@@ -19,6 +19,7 @@ BPB saíram dele.
 | `generation.py` | Geração: greedy, temperatura, top-k, top-p |
 | `evaluate.py` | BPB de um checkpoint num arquivo de texto (`python evaluate.py <checkpoint> <texto>`) |
 | `plot_curves.py` | Curvas de loss e learning rate a partir dos CSVs, com resumo das métricas |
+| `medidas_extras.py` | Medidas citadas no relatório: fp32 vs bf16 vs fp16 (ms/passo e memória) e tokens/s da geração |
 | `test_refatoracao.py` | Testes (formato, máscara causal, parâmetros, decay, LR, lotes, loss inicial, retomada) |
 
 Resultados versionados:
@@ -28,6 +29,7 @@ Resultados versionados:
 | `logs/refatoracao/<experimento>/*.csv` | Log por passo: loss de treino, loss de validação (a cada 10%), LR, tokens/s, memória de pico, tempo |
 | `logs/refatoracao/<experimento>/param_count.txt` | Número de parâmetros do modelo treinado |
 | `resultados/tokenizador.txt` | Fertilidade na validação (nosso 16k vs gpt2) e segmentação de acentos, clíticos e conjugações |
+| `resultados/medidas_extras.txt` | Saída do `medidas_extras.py` |
 | `resultados/curvas.png` | Curvas dos dois experimentos |
 | `resultados/amostras.md` | 3 prompts fixos × 2 modelos × greedy, temperatura 0,7, top-k 5, top-k 5 + top-p 0,9 |
 
@@ -92,6 +94,12 @@ Curvas:
 
 ```bash
 .venv/bin/python plot_curves.py logs/refatoracao/vanilla/*.csv logs/refatoracao/weight_tying/*.csv
+```
+
+Medidas extras (precisão mista e velocidade de geração):
+
+```bash
+.venv/bin/python medidas_extras.py > resultados/medidas_extras.txt
 ```
 
 Hash de um checkpoint:

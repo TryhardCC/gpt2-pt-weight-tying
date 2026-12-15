@@ -1,0 +1,8 @@
+== Precisão: fp32 vs bf16 vs fp16 no MPS, lote 64x256, 8 passos de treino (média dos 5 últimos) ==
+fp32: 293 ms/passo, memória alocada pelo driver 5131 MB
+bf16: 290 ms/passo, memória alocada pelo driver 6195 MB
+fp16: 290 ms/passo, memória alocada pelo driver 6164 MB
+
+== Geração gulosa: tokens/s (200 tokens a partir de <|endoftext|>) ==
+vanilla: 213 tokens/s
+weight_tying: 209 tokens/s
